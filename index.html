@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#5A3485">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Generador de Adviento 2026</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,600;0,700;1,500;1,600&family=Nunito:wght@600;700;800&family=Caveat:wght@600;700&display=swap">
+<style>
+/* Layout: una columna — selector del día arriba, los dos estados lado a lado (apilados en el celular) */
+:root{
+  --bg:#F3EFF6; --surface:#FFFFFF; --fg:#2E2238; --muted:#6A5C78; --line:#DDD3E6;
+  --accent:#5A3485; --accent-fg:#FFFFFF; --accent-soft:#ECE3F4;
+  --font-display:'Lora', Georgia, serif; --font-body:'Nunito', system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#1C1622; --surface:#272030; --fg:#EFE8F5; --muted:#B5A8C3; --line:#3B3147;
+  --accent:#C7A6EC; --accent-fg:#1C1622; --accent-soft:#34293F; color-scheme:dark }}
+:root[data-theme="dark"]{
+  --bg:#1C1622; --surface:#272030; --fg:#EFE8F5; --muted:#B5A8C3; --line:#3B3147;
+  --accent:#C7A6EC; --accent-fg:#1C1622; --accent-soft:#34293F; color-scheme:dark }
+body{background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size:16px}
+.wrap{max-width:1000px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));display:flex;flex-direction:column;gap:22px}
+header{display:flex;flex-direction:column;gap:4px}
+h1{font-family:var(--font-display);font-size:clamp(26px,5vw,36px);margin:0;text-wrap:balance}
+.sub{margin:0;color:var(--muted);font-weight:700}
+.bar{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.bar select{flex:1 1 240px;min-width:0;font:inherit;font-weight:700;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg)}
+button{font:inherit;font-weight:800;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg);padding:10px 14px;min-height:44px;cursor:pointer}
+button.primary{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+button:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button:disabled{opacity:.5;cursor:default}
+.info{display:flex;flex-wrap:wrap;gap:8px;align-items:center;color:var(--muted);font-weight:700;font-size:15px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:var(--accent-soft);color:var(--fg);font-size:14px}
+.dot{width:10px;height:10px;border-radius:50%;border:1px solid rgba(0,0,0,.2)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+@media (max-width:640px){.grid{grid-template-columns:minmax(0,1fr)}}
+figure{margin:0;display:flex;flex-direction:column;gap:10px;align-items:center;min-width:0}
+figure img{width:100%;max-width:400px;aspect-ratio:9/16;border-radius:14px;box-shadow:0 8px 24px rgba(40,20,60,.18);background:var(--accent-soft)}
+figcaption{font-weight:800;color:var(--muted)}
+.actions{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.note{margin:0;color:var(--muted);font-size:14px;text-align:center}
+#status{min-height:1.4em}
+</style>
+
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Calendario de Adviento 2026</h1>
+    <p class="sub">Parroquia San Pedro Apóstol · Vado Real — estados de WhatsApp día a día</p>
+  </header>
+
+  <div class="bar">
+    <button id="prev" aria-label="Día anterior">‹</button>
+    <select id="day" aria-label="Elegir día del Adviento"></select>
+    <button id="next" aria-label="Día siguiente">›</button>
+    <button id="today">Hoy</button>
+  </div>
+
+  <div class="info" id="info"></div>
+
+  <div class="grid">
+    <figure>
+      <img id="img1" alt="Estado 1 del día: Palabra">
+      <figcaption>Estado 1 · Palabra</figcaption>
+      <button class="primary" id="dl1">Descargar estado 1</button>
+    </figure>
+    <figure>
+      <img id="img2" alt="Estado 2 del día: Camino">
+      <figcaption>Estado 2 · Camino</figcaption>
+      <button class="primary" id="dl2">Descargar estado 2</button>
+    </figure>
+  </div>
+  <div class="actions"><button id="dlboth">Descargar los dos</button></div>
+  <p class="note" id="status" role="status"></p>
+  <p class="note" id="hint">Si el botón no funciona, mantén presionada la imagen para guardarla.</p>
+</div>
+
+<script>
+const DAYS = [
+ {t:'I Domingo de Adviento',c:'morado',ev:'Mc 13, 33-37',lc:'Is 63, 16-17. 19; 64, 2-7',f:['Dios no llega a una casa dormida.','Despierta el corazón.'],ta:'Pon la corona de Adviento en casa y enciende la primera vela en familia.',j:'Ven, Señor Jesús, y encuéntrame despierto.',s:'lamp'},
+ {t:'San Andrés, apóstol',c:'rojo',ev:'Mt 4, 18-22',lc:'Rm 10, 9-18',f:['Andrés escuchó, siguió','y llevó a su hermano a Jesús.'],ta:'Invita a alguien a la misa del domingo.',j:'Señor, que te siga sin mirar atrás.',s:'boat'},
+ {t:'Martes de la I semana',c:'morado',ev:'Lc 10, 21-24',lc:'Is 11, 1-10',f:['De un tronco seco puede brotar un retoño.','Dios no se rinde contigo.'],ta:'Da gracias por tres cosas pequeñas de hoy.',j:'Te alabo, Padre, porque te revelas a los sencillos.',s:'sprout'},
+ {t:'Miércoles de la I semana',c:'morado',ev:'Mt 15, 29-37',lc:'Is 25, 6-10',f:['Lo poco, en manos de Jesús,','alcanza para todos.'],ta:'Comparte un alimento con un vecino o una familia necesitada.',j:'Jesús, multiplica lo poco que tengo.',s:'bread'},
+ {t:'San Francisco Javier',c:'morado',ev:'Mt 7, 21. 24-27',lc:'Is 26, 1-6',f:['La fe no es decir «Señor, Señor»:','es construir sobre roca.'],ta:'Cumple hoy una promesa que tenías pendiente.',j:'Señor, sé tú la roca de mi casa.',s:'house'},
+ {t:'Viernes de la I semana',c:'morado',ev:'Mt 9, 27-31',lc:'Is 29, 17-24',f:['Pídele a Jesús que te abra los ojos','para ver lo que no estás viendo.'],ta:'Haz un examen de conciencia de 5 minutos antes de dormir.',j:'Hijo de David, ten compasión de mí.',s:'eye'},
+ {t:'Sábado de la I semana',c:'morado',ev:'Mt 9, 35 – 10, 1. 5-8',lc:'Is 30, 19-21. 23-26',f:['Jesús ve a la gente cansada','y se le conmueve el corazón.'],ta:'Visita o llama a un adulto mayor que esté solo.',j:'Señor, dame tu mirada compasiva.',s:'heart'},
+ {t:'II Domingo de Adviento',c:'morado',ev:'Mc 1, 1-8',lc:'Is 40, 1-5. 9-11 · 2 P 3, 8-14',f:['Allana el camino:','quita la piedra que no deja pasar a Dios.'],ta:'Enciende la segunda vela y busca un sacerdote para confesarte esta semana.',j:'Preparen el camino del Señor, empezando por mí.',s:'path'},
+ {t:'San Ambrosio · Noche de las Velitas',c:'morado',ev:'Lc 5, 17-26',lc:'Is 35, 1-10',f:['Esta noche cada vela','es un «sí» como el de María.'],ta:'Al encender las velitas, reza un Avemaría en familia por cada vela.',j:'María, enciende en mí la luz de tu fe.',s:'candles'},
+ {t:'Inmaculada Concepción de María',c:'blanco',ev:'Lc 1, 26-38',lc:'Gn 3, 9-15. 20 · Ef 1, 3-6. 11-12',f:['Llena de gracia desde el principio,','para recibir a Dios sin estorbo.'],ta:'Participa en la Eucaristía y regálale a María un «hágase» concreto.',j:'Oh María, sin pecado concebida, ruega por nosotros.',s:'lily'},
+ {t:'San Juan Diego',c:'morado',ev:'Mt 11, 28-30',lc:'Is 40, 25-31',f:['¿Cansado? Jesús no te pide más fuerza:','te ofrece descanso.'],ta:'Entrega en oración la carga que más te pesa hoy.',j:'Jesús, en ti descanso.',s:'dove'},
+ {t:'Jueves de la II semana',c:'morado',ev:'Mt 11, 11-15',lc:'Is 41, 13-20',f:['«No temas, yo te ayudo»,','dice el Señor.'],ta:'Anima con un mensaje a alguien que esté pasando un mal momento.',j:'Señor, toma mi mano.',s:'drop'},
+ {t:'Viernes de la II semana',c:'morado',ev:'Mt 11, 16-19',lc:'Is 48, 17-19',f:['No busques excusas','para no convertirte.'],ta:'Ayuna de algo que te distrae: redes, televisión, quejas…',j:'Señor, enséñame lo que me conviene.',s:'book'},
+ {t:'Nuestra Señora de Guadalupe',c:'blanco',ev:'Lc 1, 39-47',lc:'Za 2, 14-17',f:['«¿No estoy yo aquí,','que soy tu Madre?»'],ta:'Reza el Rosario por los enfermos de la vereda.',j:'Madre de Guadalupe, cúbreme con tu manto.',s:'roses'},
+ {t:'III Domingo de Adviento · Gaudete',c:'rosado',ev:'Jn 1, 6-8. 19-28',lc:'Is 61, 1-2. 10-11 · 1 Ts 5, 16-24',f:['Alégrate: el Señor está cerca.','Tú eres testigo de la Luz.'],ta:'Enciende la vela rosada y regálale una sonrisa a quien menos lo espera.',j:'Estad siempre alegres en el Señor.',s:'star'},
+ {t:'San Juan de la Cruz',c:'morado',ev:'Mt 21, 23-27',lc:'Nm 24, 2-7. 15-17',f:['Al atardecer de la vida','nos examinarán en el amor.'],ta:'Dedica 10 minutos a la oración en silencio.',j:'Señor, que te busque en la noche y en el día.',s:'moon'},
+ {t:'Martes de la III semana',c:'morado',ev:'Mt 21, 28-32',lc:'So 3, 1-2. 9-13',f:['No basta decir «sí, voy».','Hay que ir.'],ta:'Haz hoy esa tarea de la casa que siempre dejas para después.',j:'Señor, que mi sí sea de verdad.',s:'grapes'},
+ {t:'Miércoles de la III semana',c:'morado',ev:'Lc 7, 18-23',lc:'Is 45, 6-8. 18. 21-25',f:['Los que sufren son atendidos:','esos son los signos del Mesías.'],ta:'Empieza la Novena de Aguinaldos en familia o con los vecinos.',j:'Ven a nuestras almas, ven, no tardes tanto.',s:'candles'},
+ {t:'Feria mayor de Adviento',c:'morado',ev:'Mt 1, 1-17',lc:'Gn 49, 2. 8-10',f:['En la familia de Jesús hay santos y pecadores.','Dios escribe con tu historia.'],ta:'Reza por tus abuelos y antepasados, vivos y difuntos.',j:'Oh Sabiduría, ven a enseñarnos el camino.',s:'tree'},
+ {t:'Feria mayor de Adviento',c:'morado',ev:'Mt 1, 18-24',lc:'Jr 23, 5-8',f:['José no entendía todo, pero obedeció.','Eso también es fe.'],ta:'Reza por los papás de la parroquia.',j:'San José, enséñame a confiar.',s:'tools'},
+ {t:'Feria mayor de Adviento',c:'morado',ev:'Lc 1, 5-25',lc:'Jc 13, 2-7. 24-25',f:['Para Dios no hay vientre estéril','ni historia acabada.'],ta:'Reza por las parejas que esperan un hijo.',j:'Señor, haz fecundo lo que creo perdido.',s:'sprout'},
+ {t:'IV Domingo de Adviento',c:'morado',ev:'Lc 1, 26-38',lc:'2 S 7, 1-5. 8-12. 14. 16 · Rm 16, 25-27',f:['Dios no eligió un templo:','eligió el corazón de una muchacha.'],ta:'Enciende la cuarta vela y arma o bendice el pesebre.',j:'Hágase en mí según tu Palabra.',s:'dove'},
+ {t:'Feria mayor de Adviento',c:'morado',ev:'Lc 1, 39-45',lc:'Ct 2, 8-14',f:['María no se quedó con Jesús para ella sola:','salió de prisa a servir.'],ta:'Visita a un enfermo o a una persona que lo necesite.',j:'Dichosa tú que has creído.',s:'mountain'},
+ {t:'Feria mayor de Adviento',c:'morado',ev:'Lc 1, 46-56',lc:'1 S 1, 24-28',f:['El Magníficat','es el canto de los humildes.'],ta:'Reza el Magníficat en familia.',j:'Proclama mi alma la grandeza del Señor.',s:'book'},
+ {t:'Feria mayor de Adviento',c:'morado',ev:'Lc 1, 57-66',lc:'Ml 3, 1-4. 23-24',f:['«Juan es su nombre»:','Dios es misericordioso.'],ta:'Reconcíliate con alguien antes de Navidad.',j:'Señor, que tu misericordia tenga mi nombre.',s:'heart'},
+ {t:'Nochebuena',c:'morado',ev:'Lc 1, 67-79',lc:'2 S 7, 1-5. 8-12. 14. 16',f:['Nos visitará el sol','que nace de lo alto.'],ta:'Termina la Novena y participa en la Misa de Nochebuena.',j:'Ven, Niño Jesús, a nacer en mi casa.',s:'sunrise'},
+ {t:'Natividad del Señor',c:'blanco',ev:'Jn 1, 1-18',lc:'Misa de la noche: Lc 2, 1-14',f:['El Verbo se hizo carne','y habitó entre nosotros.'],ta:'Dale gracias a Dios por tu familia y comparte la alegría de la Navidad.',j:'Gloria a Dios en el cielo y paz a los hombres que ama el Señor.',s:'manger'}
+];
+const PAL = {
+ morado:{bg:'#E9E1F0',ink:'#4A2C6B',ink2:'#6B3FA0',soft:'#EFE6F5',name:'Morado'},
+ rosado:{bg:'#F5E3EA',ink:'#7E2F52',ink2:'#B04A78',soft:'#F8E6EE',name:'Rosado'},
+ blanco:{bg:'#F6F1E4',ink:'#6A4E18',ink2:'#9A7220',soft:'#F3EAD3',name:'Blanco'},
+ rojo:{bg:'#F3DEDA',ink:'#7D2424',ink2:'#A93838',soft:'#F7E3E0',name:'Rojo'}
+};
+const WD=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+const MES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const ROM=['I','II','III','IV'];
+const START=new Date(2026,10,29);
+DAYS.forEach((d,i)=>{
+  const dt=new Date(2026,10,29+i); d.n=i+1; d.date=dt;
+  d.wd=WD[dt.getDay()]; d.fecha=dt.getDate()+' de '+MES[dt.getMonth()];
+  d.lit = d.n<=7?1:d.n<=14?2:d.n<=21?3:d.n<=26?4:5;
+  d.week = d.n===27?'NAVIDAD · EL SEÑOR ESTÁ AQUÍ':['SEMANA I · VELAR','SEMANA II · PREPARAR EL CAMINO','SEMANA III · ALEGRARSE','SEMANA IV · ACOGER'][d.lit-1];
+  d.novena = (d.n>=18&&d.n<=26)? d.n-17 : 0;
+  d.left = 27-d.n;
+});
+
+/* ---------- helpers ---------- */
+function rngOf(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function shade(hex,k){const n=parseInt(hex.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;const f=v=>Math.max(0,Math.min(255,Math.round(k<0?v*(1+k):v+(255-v)*k)));return'rgb('+f(r)+','+f(g)+','+f(b)+')'}
+function hexA(hex,a){const n=parseInt(hex.slice(1),16);return'rgba('+(n>>16)+','+(n>>8&255)+','+(n&255)+','+a+')'}
+const C=(cx,cy,r)=>`M${cx-r} ${cy} a${r} ${r} 0 1 0 ${2*r} 0 a${r} ${r} 0 1 0 ${-2*r} 0 Z`;
+function starD(cx,cy,R,r,n=5){let d='';for(let i=0;i<n*2;i++){const a=-Math.PI/2+i*Math.PI/n,rr=i%2?r:R;d+=(i?'L':'M')+(cx+Math.cos(a)*rr).toFixed(1)+' '+(cy+Math.sin(a)*rr).toFixed(1)}return d+'Z'}
+function rr(ctx,x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
+function wrap(ctx,text,maxW){const words=text.split(' ');const lines=[];let cur='';for(const w of words){const t=cur?cur+' '+w:w;if(ctx.measureText(t).width>maxW&&cur){lines.push(cur);cur=w}else cur=t}if(cur)lines.push(cur);return lines}
+function spaced(ctx,px){try{ctx.letterSpacing=px+'px'}catch(e){}}
+
+/* ---------- watercolor illustration ---------- */
+const K={clay:'#C98450',clayD:'#9A5A32',gold:'#F4B43C',goldL:'#FFE9A6',green:'#86A862',greenD:'#5F7F45',red:'#B23A3A',brown:'#8A5A3A',cream:'#F3E6C8',stone:'#A79C92',white:'#FBF7EE',sky:'#9FC2E0',fish:'#7FA6C9'};
+const SYM = {
+ lamp:()=>[{g:[470,150,150]},
+  {d:'M175 320 Q160 250 300 240 Q410 233 455 262 L528 246 Q545 248 536 262 L470 292 Q440 336 300 338 Q190 340 175 320 Z',f:K.clay},
+  {d:'M182 290 Q118 278 128 318 Q138 350 196 330',s:K.clayD,w:16},
+  {d:C(305,246,40).replace(/a40 40/g,'a40 9'),f:'#7A4424',plain:1},
+  {d:'M190 300 Q300 318 455 288',s:'#F2C79A',w:7},
+  {d:'M240 345 Q300 362 380 345 L372 360 Q300 374 248 360 Z',f:K.clayD},
+  {d:'M528 248 C502 200 528 168 532 118 C552 162 574 200 544 248 Z',f:K.gold},
+  {d:'M532 246 C520 214 534 192 536 166 C548 192 556 216 542 246 Z',f:K.goldL,plain:1}],
+ boat:()=>[
+  {d:'M90 320 Q310 300 530 320 L530 362 Q310 380 90 362 Z',f:K.sky},
+  {d:'M305 300 L305 90',s:'#6B4428',w:8},
+  {d:'M312 100 Q400 180 440 285 L312 285 Z',f:K.cream},
+  {d:'M298 130 Q240 200 200 285 L298 285 Z',f:K.white},
+  {d:'M150 298 L470 298 Q450 345 400 350 L220 350 Q170 345 150 298 Z',f:K.brown},
+  {d:'M120 230 Q150 205 185 230 Q150 255 120 230 Z M185 230 L205 215 L205 245 Z',f:K.fish},
+  {d:'M470 205 Q500 182 535 205 Q500 228 470 205 Z M535 205 L555 190 L555 220 Z',f:K.fish},
+  {d:'M140 330 Q170 320 200 330 M420 335 Q450 325 480 335',s:'#6E9CC5',w:4}],
+ sprout:()=>[{g:[320,120,120]},
+  {d:'M200 340 L215 232 Q300 214 395 232 L410 340 Z',f:'#9A6B45'},
+  {d:'M200 340 Q170 345 150 354 L210 354 Z M410 340 Q440 345 460 354 L400 354 Z',f:K.brown},
+  {d:C(305,232,90).replace(/a90 90/g,'a90 16'),f:'#D7B07E'},
+  {d:'M300 236 Q296 170 318 110',s:K.greenD,w:7},
+  {d:'M314 152 Q360 110 402 120 Q372 166 314 152 Z',f:K.green},
+  {d:'M306 186 Q262 150 230 162 Q256 202 306 186 Z',f:K.green},
+  {d:'M318 114 Q328 76 356 64 Q352 100 318 114 Z',f:'#A5C47E'}],
+ bread:()=>[{g:[300,200,180]},
+  {d:'M150 250 L470 250 L430 352 L190 352 Z',f:'#B98A55'},
+  {d:'M168 282 L452 282 M180 316 L440 316',s:'#8A5A3A',w:4},
+  {d:'M180 252 Q200 180 270 185 Q322 190 320 252 Z',f:'#D9A15E'},
+  {d:'M280 252 Q300 165 370 170 Q430 180 430 252 Z',f:'#E0AE6A'},
+  {d:'M220 212 L240 200 M246 218 L266 205 M332 200 L352 188 M362 214 L382 202',s:'#A86F35',w:4},
+  {d:'M380 240 Q420 205 470 235 Q420 265 380 240 Z M470 235 L500 215 L498 255 Z',f:K.fish}],
+ house:()=>[{g:[310,190,200]},
+  {d:'M110 352 Q140 282 220 272 Q300 258 390 270 Q480 282 510 352 Z',f:K.stone},
+  {d:'M210 272 L210 170 L410 170 L410 272 Z',f:'#F1E2C6'},
+  {d:'M185 176 L310 86 L435 176 Z',f:'#B5543F'},
+  {d:'M290 272 L290 212 Q310 194 330 212 L330 272 Z',f:'#7A4A2C'},
+  {d:'M230 196 h40 v34 h-40 Z M350 196 h40 v34 h-40 Z',f:'#F4C766'},
+  {d:'M310 62 L310 30 M297 43 L323 43',s:'#6B4428',w:5}],
+ eye:()=>[{g:[310,220,210]},
+  {d:'M310 70 L310 32 M200 102 L178 70 M420 102 L442 70 M112 152 L82 130 M508 152 L538 130',s:K.gold,w:7},
+  {d:'M130 222 Q310 92 490 222 Q310 352 130 222 Z',f:'#FBF6EC'},
+  {d:C(310,222,60),f:'#7DA3C7'},
+  {d:C(310,222,25),f:'#3A2E3F',plain:1},
+  {d:C(328,206,9),f:'#FFFFFF',plain:1}],
+ heart:()=>[{g:[310,200,210]},
+  {d:'M310 332 C200 262 140 212 150 152 C160 96 230 82 270 112 Q295 130 310 152 Q325 130 350 112 C390 82 460 96 470 152 C480 212 420 262 310 332 Z',f:'#D46A6A'},
+  {d:'M196 146 Q212 114 246 112',s:'#F3B2A8',w:9}],
+ path:()=>[{g:[360,150,170]},
+  {d:C(360,155,52),f:K.gold},
+  {d:'M60 290 Q180 205 300 232 Q420 260 560 192 L560 312 L60 312 Z',f:'#B5CF92'},
+  {d:'M60 352 Q200 232 330 282 Q450 322 560 252 L560 362 L60 362 Z',f:K.green},
+  {d:'M240 362 Q300 322 280 292 Q262 264 322 240 Q362 224 344 206 L356 206 Q384 228 344 250 Q296 268 312 298 Q342 336 336 362 Z',f:'#E9D3A8'}],
+ candles:()=>{const a=[];const xs=[150,235,320,405,490],hs=[110,150,180,140,105];
+  xs.forEach((x,i)=>{const top=345-hs[i];a.push({g:[x+18,top-30,80]});
+   a.push({d:`M${x} 345 L${x} ${top} L${x+36} ${top} L${x+36} 345 Z`,f:i%2?K.cream:K.white});
+   a.push({d:`M${x+18} ${top-4} C${x+4} ${top-30} ${x+16} ${top-46} ${x+18} ${top-70} C${x+30} ${top-46} ${x+38} ${top-28} ${x+18} ${top-4} Z`,f:K.gold});
+   a.push({d:`M${x+18} ${top-6} C${x+12} ${top-22} ${x+18} ${top-32} ${x+19} ${top-44} C${x+26} ${top-30} ${x+28} ${top-18} ${x+18} ${top-6} Z`,f:K.goldL,plain:1});});
+  a.push({d:'M110 348 Q310 330 530 348 L530 362 Q310 374 110 362 Z',f:'#C9A06A'});return a},
+ lily:()=>[{g:[310,130,180,'#C9DCF2']},
+  {d:'M310 352 Q300 252 310 160',s:K.greenD,w:7},
+  {d:'M308 300 Q250 270 225 220 Q285 236 308 286 Z M312 270 Q370 240 395 196 Q335 210 312 256 Z',f:K.green},
+  {d:'M310 160 Q250 150 210 104 Q270 104 310 150 Z M310 160 Q370 150 410 104 Q350 104 310 150 Z',f:'#F7F0E2'},
+  {d:'M310 165 Q270 120 250 60 Q300 90 310 150 Q320 90 370 60 Q350 120 310 165 Z',f:K.white},
+  {d:'M310 150 L300 96 M310 150 L320 96 M310 150 L310 88',s:'#C9A23B',w:3}],
+ dove:()=>[{g:[300,190,210,'#FFF0B8']},
+  {d:'M185 232 Q140 217 115 242 Q150 247 140 272 Q175 257 200 257 Z',f:'#EDE8F2'},
+  {d:'M180 232 Q230 192 300 202 Q360 207 400 182 Q430 167 455 177 Q440 192 445 207 Q420 207 405 222 Q370 272 290 272 Q220 272 180 232 Z',f:K.white},
+  {d:'M270 217 Q260 122 340 72 Q330 142 370 192 Q320 222 270 217 Z',f:'#F1EEF5'},
+  {d:'M455 179 L476 187 L452 192 Z',f:'#E6A44A'},
+  {d:C(434,190,4),f:'#3A2E3F',plain:1},
+  {d:'M462 192 Q500 222 520 262',s:K.greenD,w:4},
+  {d:'M480 212 Q500 202 505 217 Q490 224 480 212 Z M498 237 Q520 230 522 247 Q505 252 498 237 Z',f:K.green}],
+ drop:()=>[{g:[310,190,170,'#CFE3F5']},
+  {d:'M150 332 Q310 302 470 332 M200 352 Q310 332 420 352',s:'#8DB6DC',w:5},
+  {d:'M180 322 Q160 282 190 257 Q205 292 180 322 Z M440 322 Q460 282 430 257 Q415 292 440 322 Z',f:K.green},
+  {d:'M310 70 Q380 170 380 232 A70 70 0 1 1 240 232 Q240 170 310 70 Z',f:'#8DB6DC'},
+  {d:'M276 218 Q281 182 300 162',s:'#E3F0FA',w:8}],
+ book:()=>[{g:[310,160,200]},
+  {d:'M128 128 L128 326 Q230 310 310 342 Q390 310 492 326 L492 128 L480 124 L480 316 Q390 300 310 332 Q230 300 140 316 L140 124 Z',f:'#8C3B3B'},
+  {d:'M310 142 Q230 112 140 126 L140 316 Q230 300 310 332 Z',f:'#FBF5E6'},
+  {d:'M310 142 Q390 112 480 126 L480 316 Q390 300 310 332 Z',f:'#F6EEDA'},
+  {d:'M165 166 Q225 156 285 171 M165 196 Q225 186 285 201 M165 226 Q225 216 285 231 M165 256 Q225 246 285 261 M335 171 Q395 156 455 166 M335 201 Q395 186 455 196 M335 231 Q395 216 455 226 M335 261 Q395 246 455 256',s:'#B9A98E',w:3},
+  {d:'M304 332 L298 372 L310 362 L322 374 L316 332 Z',f:'#C9A23B'}],
+ roses:()=>{const a=[{g:[310,200,200,'#FFE1D6']}];
+  a.push({d:'M200 300 Q180 250 220 220 Q240 262 200 300 Z M420 300 Q440 250 400 220 Q380 262 420 300 Z M300 330 Q260 300 270 260 Q305 290 300 330 Z M330 330 Q370 300 360 262 Q325 290 330 330 Z',f:K.green});
+  [[230,210,55],[390,210,55],[310,175,68]].forEach(([x,y,r])=>{a.push({d:C(x,y,r),f:'#C8424A'});
+   a.push({d:`M${x} ${y} m-6 0 a6 6 0 1 1 12 0 a14 14 0 1 1 -26 4 a24 24 0 1 1 44 -10 a34 34 0 1 1 -56 18`,s:'#8E2430',w:4});});
+  return a},
+ star:()=>{const a=[{g:[310,180,220]}];a.push({d:starD(310,185,120,52),f:K.gold});a.push({d:starD(310,185,62,27),f:K.goldL,plain:1});
+  [[130,110,22],[500,120,18],[150,300,16],[480,300,20],[420,60,12]].forEach(([x,y,r])=>a.push({d:starD(x,y,r,r*.42),f:'#F6C95C'}));return a},
+ moon:()=>{const a=[{g:[360,160,160,'#F7E8B8']}];
+  a.push({d:'M332 72 A110 110 0 1 0 422 252 A90 90 0 1 1 332 72 Z',f:'#F3D27A'});
+  [[150,90,14],[470,90,10],[200,170,10],[520,190,12],[120,220,9]].forEach(([x,y,r])=>a.push({d:starD(x,y,r,r*.42),f:'#F6C95C'}));
+  a.push({d:'M80 352 L230 192 L300 262 L380 172 L540 352 Z',f:'#8E7FA8'});
+  a.push({d:'M230 192 L260 226 L242 222 L222 232 L206 218 Z M380 172 L412 208 L394 204 L376 214 L360 196 Z',f:'#F2EEF7',plain:1});return a},
+ grapes:()=>{const a=[{g:[310,210,190,'#EADCF2']}];
+  a.push({d:'M310 122 Q320 92 346 76',s:'#6B4428',w:6});
+  a.push({d:'M330 112 Q382 62 442 92 Q422 122 452 152 Q402 162 382 142 Q362 162 330 142 Z',f:K.green});
+  const rows=[[250,290,330,370],[270,310,350],[250,290,330,370].slice(1,3),[290,330].slice(0,1)];
+  let y=150;[[250,290,330,370],[230,270,310,350,390],[250,290,330,370],[270,310,350],[290,330],[310]].forEach(r=>{r.forEach(x=>a.push({d:C(x,y,22),f:'#7C4F9E'}));y+=34});
+  return a},
+ tree:()=>{const a=[{g:[310,170,200,'#F3EBC8']}];
+  a.push({d:'M288 352 Q298 282 293 222 L327 222 Q322 282 337 352 Z',f:K.brown});
+  a.push({d:'M288 352 Q260 356 240 362 L300 362 Z M337 352 Q365 356 385 362 L325 362 Z',f:K.brown});
+  [[230,190,70],[390,190,70],[310,130,85],[270,230,60],[355,230,60],[310,200,70]].forEach(([x,y,r],i)=>a.push({d:C(x,y,r),f:i%2?'#7FA25B':'#93B56C'}));
+  [[230,170],[390,200],[300,110],[340,170],[260,240],[370,250],[300,220]].forEach(([x,y])=>a.push({d:C(x,y,10),f:K.red,plain:1}));return a},
+ tools:()=>[{g:[320,200,200]},
+  {d:'M110 302 L510 282 L515 322 L115 342 Z',f:'#D9A66B'},
+  {d:'M140 318 L500 300',s:'#B98552',w:3},
+  {d:'M200 262 L360 122 L378 140 L218 280 Z',f:'#B47A45'},
+  {d:'M330 92 L410 152 L385 182 L305 122 Z',f:'#7D7F86'},
+  {d:'M380 262 L520 182 L545 222 L405 302 Z',f:'#C7CBD1'},
+  {d:'M520 182 L560 162 L585 207 L545 224 Z',f:'#9A5A32'}],
+ mountain:()=>[{g:[470,110,120]},
+  {d:C(470,110,40),f:K.gold},
+  {d:'M60 352 L230 150 L330 260 L420 180 L560 352 Z',f:'#A99BC4'},
+  {d:'M60 362 Q200 270 330 300 Q450 330 560 280 L560 368 L60 368 Z',f:K.green},
+  {d:'M300 368 Q320 330 290 300 Q262 272 300 240 Q330 214 300 186 L310 184 Q344 214 312 244 Q278 272 304 300 Q336 332 318 368 Z',f:'#E9D3A8'},
+  {d:'M210 160 L210 128 L250 128 L250 160 Z',f:'#F1E2C6'},{d:'M202 130 L230 110 L258 130 Z',f:'#B5543F'}],
+ sunrise:()=>{const a=[{g:[310,280,260]}];
+  for(let i=0;i<9;i++){const ang=Math.PI+(i+.5)*Math.PI/9,x1=310+Math.cos(ang)*140,y1=280+Math.sin(ang)*140,x2=310+Math.cos(ang)*210,y2=280+Math.sin(ang)*210;a.push({d:`M${x1.toFixed(0)} ${y1.toFixed(0)} L${x2.toFixed(0)} ${y2.toFixed(0)}`,s:K.gold,w:9})}
+  a.push({d:'M195 282 A115 115 0 0 1 425 282 Z',f:K.gold});
+  a.push({d:'M60 300 Q200 250 330 282 Q450 310 560 262 L560 362 L60 362 Z',f:K.green});
+  a.push({d:'M60 340 Q220 300 340 330 Q460 352 560 320 L560 368 L60 368 Z',f:'#6F9150'});return a},
+ manger:()=>[{g:[310,80,150]},{g:[330,220,170,'#FFF3CC']},
+  {d:starD(310,72,46,19),f:K.gold},
+  {d:'M180 352 L262 254 M440 352 L358 254 M180 254 L262 352 M440 254 L358 352',s:'#8A5A3A',w:12},
+  {d:'M170 250 L450 250 L420 302 L200 302 Z',f:'#B98A55'},
+  {d:'M178 254 Q200 226 222 250 Q242 222 264 250 Q287 220 312 250 Q337 222 362 250 Q387 224 407 250 Q427 228 444 254 Z',f:'#E8C46A'},
+  {d:'M240 240 Q240 202 300 200 Q360 198 376 222 Q368 250 300 252 Q240 254 240 240 Z',f:K.white},
+  {d:'M270 222 Q300 214 340 224',s:'#E7DCC8',w:4},
+  {d:'M350 217 a36 36 0 1 0 72 0 a36 36 0 1 0 -72 0',s:K.gold,w:4},
+  {d:C(386,217,24),f:'#F2C9A0'}]
+};
+function drawSymbol(ctx,name,x,y,scale,rnd){
+  const items=SYM[name]();ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);
+  ctx.save();ctx.globalAlpha=.2;ctx.fillStyle='#8B6A55';ctx.beginPath();ctx.ellipse(310,368,230,16,0,0,Math.PI*2);ctx.fill();ctx.restore();
+  for(const it of items){
+    if(it.g){const[gx,gy,gr,gc]=it.g;const col=gc||'#FFD97A';const gr2=ctx.createRadialGradient(gx,gy,0,gx,gy,gr);gr2.addColorStop(0,hexA(col,.75));gr2.addColorStop(.5,hexA(col,.28));gr2.addColorStop(1,hexA(col,0));ctx.fillStyle=gr2;ctx.beginPath();ctx.arc(gx,gy,gr,0,Math.PI*2);ctx.fill();continue}
+    const p=new Path2D(it.d);
+    if(it.s){ctx.save();ctx.strokeStyle=it.s;ctx.lineWidth=it.w||4;ctx.lineCap='round';ctx.lineJoin='round';
+      for(let i=0;i<2;i++){ctx.save();ctx.translate((rnd()-.5)*3,(rnd()-.5)*3);ctx.globalAlpha=i?.45:.9;ctx.stroke(p);ctx.restore()}ctx.restore();continue}
+    ctx.save();ctx.fillStyle=it.f;
+    if(it.plain){ctx.fill(p);ctx.restore();continue}
+    for(let i=0;i<4;i++){ctx.save();ctx.translate((rnd()-.5)*7,(rnd()-.5)*7);ctx.globalAlpha=i?.26:.88;ctx.fill(p);ctx.restore()}
+    ctx.globalAlpha=.4;ctx.strokeStyle=shade(it.f,-.4);ctx.lineWidth=2.4;ctx.lineJoin='round';ctx.translate((rnd()-.5)*2,(rnd()-.5)*2);ctx.stroke(p);
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+/* ---------- shared drawing ---------- */
+const W=1080,H=1920;
+function paper(ctx,pal,rnd){
+  ctx.fillStyle=pal.bg;ctx.fillRect(0,0,W,H);
+  const spots=[[200,240,520,'rgba(255,255,255,.45)'],[900,1500,600,hexA(pal.ink,.07)],[760,380,420,'rgba(255,255,255,.3)'],[150,1600,420,hexA(pal.ink,.05)]];
+  for(const[x,y,r,c]of spots){const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,c);g.addColorStop(1,'rgba(255,255,255,0)');ctx.fillStyle=g;ctx.fillRect(0,0,W,H)}
+  for(let i=0;i<5000;i++){ctx.fillStyle=hexA(pal.ink,.02+rnd()*.05);ctx.fillRect(rnd()*W,rnd()*H,1+rnd()*2,1+rnd()*2)}
+  ctx.strokeStyle=hexA(pal.ink,.05);ctx.lineWidth=1;
+  for(let i=0;i<260;i++){const x=rnd()*W,y=rnd()*H,a=rnd()*Math.PI;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+Math.cos(a)*14,y+Math.sin(a)*14);ctx.stroke()}
+}
+function card(ctx,x,y,w,h,rot,rnd){
+  ctx.save();ctx.translate(x+w/2,y+h/2);ctx.rotate(rot*Math.PI/180);ctx.translate(-w/2,-h/2);
+  ctx.shadowColor='rgba(60,35,80,.20)';ctx.shadowBlur=40;ctx.shadowOffsetY=16;
+  rr(ctx,0,0,w,h,18);ctx.fillStyle='#FFFCF5';ctx.fill();ctx.shadowColor='transparent';
+  ctx.save();ctx.clip();const g=ctx.createRadialGradient(w*.3,h*.2,0,w*.3,h*.2,w*.8);g.addColorStop(0,'rgba(255,236,200,.35)');g.addColorStop(1,'rgba(255,236,200,0)');ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
+  for(let i=0;i<1400;i++){ctx.fillStyle='rgba(120,90,60,'+(.02+rnd()*.04)+')';ctx.fillRect(rnd()*w,rnd()*h,1.5,1.5)}ctx.restore();
+  ctx.restore();
+}
+function centerText(ctx,txt,y,font,color,ls=0){ctx.font=font;ctx.fillStyle=color;spaced(ctx,ls);ctx.textAlign='center';ctx.textBaseline='top';ctx.fillText(txt,W/2,y);spaced(ctx,0)}
+function wreath(ctx,d,pal,cy){
+  const cols=['#6B3FA0','#6B3FA0','#D98CA8','#6B3FA0'];const xs=[W/2-200,W/2-90,W/2+90,W/2+200];
+  ctx.save();
+  // greenery
+  for(let i=0;i<46;i++){const t=i/45,x=W/2-300+t*600,y=cy+60+Math.sin(t*Math.PI)*-4;ctx.fillStyle=i%2?'#7FA25B':'#5F7F45';ctx.globalAlpha=.85;ctx.beginPath();ctx.ellipse(x,y+(i%3)*6,30,13,(i%5-2)*.35,0,Math.PI*2);ctx.fill()}
+  ctx.globalAlpha=1;[[W/2-250,cy+58],[W/2-30,cy+72],[W/2+150,cy+60],[W/2+260,cy+66]].forEach(([x,y])=>{ctx.fillStyle='#B23A3A';ctx.beginPath();ctx.arc(x,y,10,0,Math.PI*2);ctx.fill()});
+  const drawC=(x,h,col,on,wd)=>{const top=cy+50-h;
+    if(on){const g=ctx.createRadialGradient(x,top-26,0,x,top-26,70);g.addColorStop(0,'rgba(255,214,120,.7)');g.addColorStop(1,'rgba(255,214,120,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,top-26,70,0,Math.PI*2);ctx.fill()}
+    ctx.globalAlpha=on?1:.38;rr(ctx,x-wd/2,top,wd,h,6);ctx.fillStyle=col;ctx.fill();ctx.globalAlpha=1;
+    ctx.strokeStyle='rgba(40,20,30,.5)';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x,top);ctx.lineTo(x,top-10);ctx.stroke();
+    if(on){ctx.fillStyle='#F4B43C';ctx.beginPath();ctx.moveTo(x,top-8);ctx.bezierCurveTo(x-14,top-26,x-4,top-40,x,top-58);ctx.bezierCurveTo(x+6,top-40,x+16,top-26,x,top-8);ctx.fill();
+      ctx.fillStyle='#FFE9A6';ctx.beginPath();ctx.moveTo(x,top-10);ctx.bezierCurveTo(x-6,top-20,x-2,top-30,x,top-38);ctx.bezierCurveTo(x+3,top-30,x+7,top-20,x,top-10);ctx.fill()}};
+  if(d.lit===5) drawC(W/2,170,'#FBF7EE',true,46);
+  xs.forEach((x,i)=>drawC(x,i===2?110:120,cols[i],i<Math.min(d.lit,4),40));
+  ctx.restore();
+}
+
+/* ---------- Estado 1: Palabra ---------- */
+function drawEstado1(ctx,d){
+  const pal=PAL[d.c],rnd=rngOf(d.n*97+1);
+  paper(ctx,pal,rnd);
+  centerText(ctx,'CALENDARIO DE ADVIENTO 2026',96,"800 30px Nunito",pal.ink,7);
+  centerText(ctx,'Parroquia San Pedro Apóstol · Vado Real',142,"700 26px Nunito",shade(pal.ink,.25));
+  // measure layout
+  const cw=860,cx=(W-cw)/2,top=300,pad=64,tw=cw-pad*2;
+  const fixedTop=72+96+8+42+6+36+(d.novena?44:0)+14;
+  let ill=.95,fs=76,lines1,lines2,lh,blockH;
+  const bottomBlock=24+3+18+42+8+34+56;
+  const maxH=1560-top;
+  for(;;){
+    ctx.font=`700 ${fs}px Lora`;lines1=wrap(ctx,d.f[0],tw);ctx.font=`italic 600 ${Math.round(fs*.8)}px Lora`;lines2=d.f[1]?wrap(ctx,d.f[1],tw):[];
+    lh=fs*1.14;blockH=lines1.length*lh+lines2.length*fs*.8*1.18+8;
+    const h=fixedTop+420*ill+8+blockH+bottomBlock;
+    if(h<=maxH||fs<=48){if(h>maxH&&ill>.7){ill-=.05;continue}var cardH=Math.min(maxH,h);break}
+    fs-=2;
+  }
+  // twine + pin
+  ctx.save();ctx.strokeStyle='#9C7A55';ctx.lineWidth=5;ctx.setLineDash([14,6]);ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-10,top-62);ctx.quadraticCurveTo(W/2,top+10,W+10,top-62);ctx.stroke();ctx.restore();
+  card(ctx,cx,top,cw,cardH,-1.2,rnd);
+  ctx.save();rr(ctx,W/2-15,top-56,30,100,6);ctx.fillStyle='#C49A63';ctx.shadowColor='rgba(60,40,20,.3)';ctx.shadowBlur=8;ctx.shadowOffsetY=4;ctx.fill();ctx.shadowColor='transparent';ctx.fillStyle='#A97D45';ctx.fillRect(W/2+7,top-52,6,92);ctx.restore();
+  // content (rotated with card)
+  ctx.save();ctx.translate(W/2,top+cardH/2);ctx.rotate(-1.2*Math.PI/180);ctx.translate(-W/2,-(top+cardH/2));
+  let y=top+72;
+  centerText(ctx,'Día '+d.n,y,"700 96px Caveat",pal.ink);y+=104;
+  centerText(ctx,d.wd+' '+d.fecha,y,"800 36px Nunito",'#2E2238');y+=48;
+  centerText(ctx,d.t,y,"700 29px Nunito",pal.ink2);y+=36;
+  if(d.novena){y+=8;const lab='Novena de Aguinaldos · Día '+d.novena;ctx.font="800 24px Nunito";const lw=ctx.measureText(lab).width+40;rr(ctx,W/2-lw/2,y,lw,40,20);ctx.fillStyle=pal.soft;ctx.fill();centerText(ctx,lab,y+7,"800 24px Nunito",pal.ink);y+=44}
+  y+=14;
+  const iw=620*ill;drawSymbol(ctx,d.s,W/2-iw/2,y,ill,rnd);y+=420*ill+8;
+  ctx.font=`700 ${fs}px Lora`;ctx.fillStyle='#2A1A3A';ctx.textAlign='center';ctx.textBaseline='top';
+  lines1.forEach(l=>{ctx.fillText(l,W/2,y);y+=lh});
+  ctx.font=`italic 600 ${Math.round(fs*.8)}px Lora`;ctx.fillStyle=pal.ink2;
+  lines2.forEach(l=>{ctx.fillText(l,W/2,y);y+=fs*.8*1.18});
+  y+=24;ctx.fillStyle='#C9A86A';rr(ctx,W/2-60,y,120,3,2);ctx.fill();y+=21;
+  centerText(ctx,d.ev,y,"800 36px Nunito",pal.ink);y+=50;
+  ctx.font="700 26px Nunito";const ll=wrap(ctx,d.lc,tw);ctx.fillStyle=shade(pal.ink,.3);ll.forEach(l=>{ctx.fillText(l,W/2,y);y+=34});
+  ctx.restore();
+  wreath(ctx,d,pal,1700);
+  centerText(ctx,d.week,1830,"800 30px Nunito",pal.ink,5);
+}
+
+/* ---------- Estado 2: Camino ---------- */
+function icon(ctx,kind,x,y,col){
+  ctx.save();ctx.translate(x,y);ctx.strokeStyle=col;ctx.lineWidth=3.4;ctx.lineCap='round';ctx.lineJoin='round';
+  if(kind==='steps'){ctx.stroke(new Path2D('M-8 -16c-6 0-9 6-9 14s3 14 3 18h12c0-4 3-10 3-18S-2 -16 -8 -16z M-14 22h12 M10 -6c-6 0-9 6-9 14s3 14 3 18h12c0-4 3-10 3-18s-3-14-9-14z M4 32h12'))}
+  else{ctx.stroke(new Path2D('M0 -24c-6 9-3 15 0 18 3-3 6-9 0-18z M-9 -2h18v28h-18z M-14 26h28'))}
+  ctx.restore();
+}
+function drawEstado2(ctx,d){
+  const pal=PAL[d.c],rnd=rngOf(d.n*131+7);
+  paper(ctx,pal,rnd);
+  centerText(ctx,'Día '+d.n,96,"700 92px Caveat",pal.ink);
+  centerText(ctx,d.wd+' '+d.fecha,196,"800 34px Nunito",'#2E2238');
+  centerText(ctx,d.novena?'NOVENA DE AGUINALDOS · DÍA '+d.novena:'CAMINO A LA NAVIDAD',246,"800 26px Nunito",pal.ink2,5);
+  const cw=900,cx=(W-cw)/2,pad=60,tw=cw-pad*2-10;
+  const block=(y,rot,kind,label,text,font,size,color)=>{
+    let fs=size,lines;for(;;){ctx.font=font.replace('S',fs);lines=wrap(ctx,text,tw);if(lines.length<=5||fs<=40)break;fs-=2}
+    const lh=fs*1.24,h=56+76+24+lines.length*lh+44;
+    card(ctx,cx,y,cw,h,rot,rnd);
+    ctx.save();ctx.translate(W/2,y+h/2);ctx.rotate(rot*Math.PI/180);ctx.translate(-W/2,-(y+h/2));
+    ctx.fillStyle=pal.soft;ctx.beginPath();ctx.arc(cx+pad+38,y+56+38,38,0,Math.PI*2);ctx.fill();
+    icon(ctx,kind,cx+pad+38,y+56+38,pal.ink);
+    ctx.font="800 40px Nunito";ctx.fillStyle=pal.ink;ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText(label,cx+pad+96,y+56+40);
+    ctx.font=font.replace('S',fs);ctx.fillStyle=color;ctx.textBaseline='top';let ty=y+56+76+24;
+    lines.forEach(l=>{ctx.fillText(l,cx+pad,ty);ty+=lh});
+    ctx.restore();return h;
+  };
+  let y=330;
+  y+=block(y,-0.8,'steps','Tu tarea de hoy',d.ta,"600 Spx Lora",56,'#2A1A3A')+56;
+  block(y,0.7,'candle','Repite durante el día',d.j,"italic 600 Spx Lora",60,pal.ink2);
+  // countdown
+  if(d.left>1){
+    centerText(ctx,'FALTAN',1440,"800 28px Nunito",pal.ink2,6);
+    centerText(ctx,String(d.left),1480,"700 190px Lora",pal.ink);
+    centerText(ctx,'días para Navidad',1690,"800 36px Nunito",'#2E2238');
+  } else if(d.left===1){
+    centerText(ctx,'¡Mañana',1480,"700 120px Lora",pal.ink);
+    centerText(ctx,'es Navidad!',1610,"italic 600 96px Lora",pal.ink2);
+  } else {
+    centerText(ctx,'¡Feliz',1470,"700 130px Lora",pal.ink);
+    centerText(ctx,'Navidad!',1610,"italic 600 110px Lora",pal.ink2);
+  }
+  centerText(ctx,'Parroquia San Pedro Apóstol · Vado Real',1830,"700 26px Nunito",shade(pal.ink,.25));
+}
+
+/* ---------- page ---------- */
+const sel=document.getElementById('day'),img1=document.getElementById('img1'),img2=document.getElementById('img2'),info=document.getElementById('info'),statusEl=document.getElementById('status');
+DAYS.forEach((d,i)=>{const o=document.createElement('option');o.value=i;o.textContent=`Día ${d.n} · ${d.wd} ${d.fecha} — ${d.t}`;sel.appendChild(o)});
+function todayIndex(){const now=new Date(),t=new Date(now.getFullYear(),now.getMonth(),now.getDate());const diff=Math.round((t-START)/864e5);return Math.max(0,Math.min(DAYS.length-1,diff))}
+let cur=todayIndex(),blobs=[null,null],fontsReady=false;
+const c1=document.createElement('canvas'),c2=document.createElement('canvas');c1.width=c2.width=W;c1.height=c2.height=H;
+async function ensureFonts(){if(fontsReady)return;try{await Promise.all(["700 96px Caveat","800 30px Nunito","700 26px Nunito","600 26px Nunito","700 70px Lora","italic 600 60px Lora","600 56px Lora"].map(f=>document.fonts.load(f)));}catch(e){}fontsReady=true}
+async function render(){
+  const d=DAYS[cur];sel.value=cur;
+  document.getElementById('prev').disabled=cur===0;document.getElementById('next').disabled=cur===DAYS.length-1;
+  info.textContent='';
+  const pal=PAL[d.c];
+  const chip=(txt,dot)=>{const s=document.createElement('span');s.className='chip';if(dot){const i=document.createElement('span');i.className='dot';i.style.background=dot;s.appendChild(i)}s.appendChild(document.createTextNode(txt));info.appendChild(s)};
+  chip('Color '+pal.name.toLowerCase(),pal.ink2);
+  chip(d.lit===5?'4 velas + vela de Cristo':d.lit+(d.lit===1?' vela encendida':' velas encendidas'));
+  if(d.novena)chip('Novena · día '+d.novena);
+  chip(d.left>0?'Faltan '+d.left+(d.left===1?' día':' días'):'¡Navidad!');
+  await ensureFonts();
+  drawEstado1(c1.getContext('2d'),d);drawEstado2(c2.getContext('2d'),d);
+  img1.src=c1.toDataURL('image/png');img2.src=c2.toDataURL('image/png');
+  blobs=await Promise.all([c1,c2].map(c=>new Promise(r=>c.toBlob(r,'image/png'))));
+}
+sel.addEventListener('change',()=>{cur=+sel.value;render()});
+document.getElementById('prev').addEventListener('click',()=>{if(cur>0){cur--;render()}});
+document.getElementById('next').addEventListener('click',()=>{if(cur<DAYS.length-1){cur++;render()}});
+document.getElementById('today').addEventListener('click',()=>{cur=todayIndex();render()});
+
+const fname=k=>`adviento-2026-dia-${String(DAYS[cur].n).padStart(2,'0')}-estado-${k}.png`;
+function fileOf(k){return blobs[k-1]?new File([blobs[k-1]],fname(k),{type:'image/png'}):null}
+function download(k){const f=fileOf(k);if(!f)return;const u=URL.createObjectURL(f);const a=document.createElement('a');a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);statusEl.textContent='Estado '+k+' del día '+DAYS[cur].n+' descargado.'}
+const canShare=(()=>{try{return !!(navigator.canShare&&navigator.canShare({files:[new File([new Blob(['x'])],'x.png',{type:'image/png'})]}))}catch(e){return false}})();
+async function share(ks){const files=ks.map(fileOf).filter(Boolean);
+  try{await navigator.share({files,title:'Adviento 2026 · Día '+DAYS[cur].n});statusEl.textContent='¡Listo para tu estado!'}
+  catch(e){if(e&&e.name==='AbortError'){statusEl.textContent=''}else{ks.forEach(download)}}}
+document.getElementById('dl1').addEventListener('click',()=>canShare?share([1]):download(1));
+document.getElementById('dl2').addEventListener('click',()=>canShare?share([2]):download(2));
+document.getElementById('dlboth').addEventListener('click',()=>canShare?share([1,2]):(download(1),setTimeout(()=>download(2),600)));
+if(canShare){document.getElementById('dl1').textContent='Compartir estado 1';document.getElementById('dl2').textContent='Compartir estado 2';document.getElementById('dlboth').textContent='Compartir los dos a WhatsApp'}
+render();
+</script>
+
+</body>
+</html>
